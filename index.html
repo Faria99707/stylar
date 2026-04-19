@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>STYLAR — AI Outfit Stylist</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        :root {
+            --cream: #F5F0E8;
+            --warm-white: #FDFAF5;
+            --charcoal: #1A1A18;
+            --muted: #8A8578;
+            --accent: #C9A96E;
+            --accent-light: #E8D9BC;
+            --rose: #D4826A;
+            --border: rgba(26,26,24,0.1);
+        }
+        body { font-family: 'DM Sans', sans-serif; background: var(--warm-white); color: var(--charcoal); min-height: 100vh; overflow-x: hidden; }
+        body::before { content: ''; position: fixed; top: -200px; right: -200px; width: 600px; height: 600px; background: radial-gradient(circle, rgba(201,169,110,0.08) 0%, transparent 70%); pointer-events: none; z-index: 0; }
+        body::after { content: ''; position: fixed; bottom: -150px; left: -150px; width: 500px; height: 500px; background: radial-gradient(circle, rgba(212,130,106,0.07) 0%, transparent 70%); pointer-events: none; z-index: 0; }
+        .page { position: relative; z-index: 1; max-width: 1000px; margin: 0 auto; padding: 0 24px 60px; }
+
+        header { padding: 48px 0 40px; display: flex; flex-direction: column; align-items: center; text-align: center; }
+        .logo-line { display: flex; align-items: center; gap: 16px; margin-bottom: 8px; }
+        .logo-ornament { width: 40px; height: 1px; background: linear-gradient(to right, transparent, var(--accent)); }
+        .logo-ornament.right { background: linear-gradient(to left, transparent, var(--accent)); }
+        .logo { font-family: 'Cormorant Garamond', serif; font-size: 52px; font-weight: 300; letter-spacing: 12px; color: var(--charcoal); line-height: 1; }
+        .logo span { color: var(--accent); }
+        .tagline { font-size: 11px; letter-spacing: 4px; text-transform: uppercase; color: var(--muted); font-weight: 400; }
+
+        /* Tabs */
+        .tabs { display: flex; justify-content: center; gap: 0; margin-bottom: 32px; border: 1px solid var(--border); border-radius: 4px; overflow: hidden; width: fit-content; margin: 0 auto 32px; }
+        .tab { padding: 10px 32px; font-size: 11px; letter-spacing: 2.5px; text-transform: uppercase; cursor: pointer; border: none; background: transparent; color: var(--muted); font-family: 'DM Sans', sans-serif; transition: all 0.2s; position: relative; }
+        .tab.active { background: var(--charcoal); color: white; }
+        .tab:not(.active):hover { background: var(--cream); color: var(--charcoal); }
+        .saved-count { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; background: var(--accent); color: white; border-radius: 50%; font-size: 10px; margin-left: 6px; }
+
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        .layout { display: grid; grid-template-columns: 380px 1fr; gap: 28px; align-items: start; }
+
+        .panel { background: white; border: 1px solid var(--border); border-radius: 4px; overflow: hidden; box-shadow: 0 4px 32px rgba(26,26,24,0.06); }
+        .panel-header { background: var(--charcoal); padding: 20px 24px; display: flex; align-items: center; justify-content: space-between; }
+        .panel-title { font-family: 'Cormorant Garamond', serif; font-size: 18px; font-weight: 300; letter-spacing: 3px; text-transform: uppercase; color: white; }
+        .panel-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); animation: pulse 2s ease-in-out infinite; }
+        @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.5;transform:scale(0.8)} }
+        .panel-body { padding: 24px; }
+
+        .field { margin-bottom: 18px; }
+        .field-label { font-size: 10px; letter-spacing: 2.5px; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; display: block; }
+        select { width: 100%; padding: 12px 16px; font-family: 'DM Sans', sans-serif; font-size: 14px; color: var(--charcoal); background: var(--warm-white); border: 1px solid var(--border); border-radius: 3px; appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%238A8578' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; cursor: pointer; transition: border-color 0.2s; }
+        select:hover { border-color: var(--accent); background-color: white; }
+        select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(201,169,110,0.1); }
+        .divider { height: 1px; background: var(--border); margin: 20px 0; }
+
+        .generate-btn { width: 100%; padding: 16px; background: var(--charcoal); color: white; border: none; border-radius: 3px; font-family: 'DM Sans', sans-serif; font-size: 11px; font-weight: 500; letter-spacing: 3px; text-transform: uppercase; cursor: pointer; transition: all 0.3s ease; position: relative; overflow: hidden; margin-top: 20px; }
+        .generate-btn::before { content: ''; position: absolute; top: 0; left: -100%; width: 100%; height: 100%; background: linear-gradient(90deg, transparent, rgba(201,169,110,0.2), transparent); transition: left 0.5s ease; }
+        .generate-btn:hover::before { left: 100%; }
+        .generate-btn:hover { background: #2d2d2a; }
+        .generate-btn:disabled { background: var(--muted); cursor: not-allowed; }
+
+        .result-area { min-height: 500px; display: flex; flex-direction: column; }
+        .empty-state { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; border: 1px dashed rgba(201,169,110,0.3); border-radius: 4px; padding: 60px 40px; text-align: center; }
+        .empty-icon { font-size: 48px; margin-bottom: 16px; opacity: 0.4; }
+        .empty-title { font-family: 'Cormorant Garamond', serif; font-size: 24px; font-weight: 300; color: var(--muted); margin-bottom: 8px; }
+        .empty-sub { font-size: 13px; color: var(--muted); opacity: 0.7; }
+
+        .loading-state { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; border: 1px solid var(--border); border-radius: 4px; padding: 60px; background: white; }
+        .loading-runway { display: flex; gap: 8px; margin-bottom: 24px; }
+        .loading-bar { width: 3px; height: 40px; background: var(--accent-light); border-radius: 2px; animation: runway 1.2s ease-in-out infinite; }
+        .loading-bar:nth-child(1){animation-delay:0s} .loading-bar:nth-child(2){animation-delay:.15s} .loading-bar:nth-child(3){animation-delay:.3s} .loading-bar:nth-child(4){animation-delay:.45s} .loading-bar:nth-child(5){animation-delay:.6s}
+        @keyframes runway { 0%,100%{height:16px;background:var(--accent-light)} 50%{height:48px;background:var(--accent)} }
+        .loading-text { font-family: 'Cormorant Garamond', serif; font-size: 20px; font-weight: 300; font-style: italic; color: var(--muted); margin-bottom: 6px; }
+        .loading-sub { font-size: 12px; color: var(--muted); opacity: 0.6; letter-spacing: 1px; }
+
+        .result-card { background: white; border: 1px solid var(--border); border-radius: 4px; overflow: hidden; box-shadow: 0 4px 32px rgba(26,26,24,0.08); animation: fadeUp 0.5s ease; }
+        @keyframes fadeUp { from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:translateY(0)} }
+        .result-image-wrap { position: relative; overflow: hidden; background: var(--cream); }
+        .result-image-wrap img { width: 100%; display: block; max-height: 520px; object-fit: cover; transition: transform 0.6s ease; }
+        .result-image-wrap:hover img { transform: scale(1.02); }
+        .result-badge { position: absolute; top: 16px; left: 16px; background: var(--charcoal); color: white; font-size: 10px; letter-spacing: 2px; text-transform: uppercase; padding: 6px 12px; border-radius: 2px; }
+
+        .result-info { padding: 20px 24px; border-bottom: 1px solid var(--border); }
+        .result-title { font-family: 'Cormorant Garamond', serif; font-size: 22px; font-weight: 400; margin-bottom: 4px; }
+        .result-note { font-size: 13px; color: var(--muted); }
+
+        .feedback-section { padding: 20px 24px; }
+        .feedback-label { font-size: 10px; letter-spacing: 2.5px; text-transform: uppercase; color: var(--muted); margin-bottom: 10px; display: block; }
+        textarea { width: 100%; padding: 12px 14px; font-family: 'DM Sans', sans-serif; font-size: 13px; color: var(--charcoal); background: var(--warm-white); border: 1px solid var(--border); border-radius: 3px; resize: none; height: 72px; transition: border-color 0.2s; }
+        textarea::placeholder { color: var(--muted); opacity: 0.6; }
+        textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(201,169,110,0.1); }
+
+        .btn-row { display: flex; gap: 10px; margin-top: 12px; }
+        .btn-regen { flex: 1; padding: 12px; background: transparent; color: var(--charcoal); border: 1px solid var(--charcoal); border-radius: 3px; font-family: 'DM Sans', sans-serif; font-size: 11px; font-weight: 500; letter-spacing: 2px; text-transform: uppercase; cursor: pointer; transition: all 0.2s; }
+        .btn-regen:hover { background: var(--charcoal); color: white; }
+        .btn-save { flex: 1; padding: 12px; background: var(--accent); color: white; border: 1px solid var(--accent); border-radius: 3px; font-family: 'DM Sans', sans-serif; font-size: 11px; font-weight: 500; letter-spacing: 2px; text-transform: uppercase; cursor: pointer; transition: all 0.2s; }
+        .btn-save:hover { background: #b8955a; border-color: #b8955a; }
+        .btn-save.saved { background: #4caf7d; border-color: #4caf7d; }
+        .btn-new { flex: 1; padding: 12px; background: transparent; color: var(--charcoal); border: 1px solid var(--border); border-radius: 3px; font-family: 'DM Sans', sans-serif; font-size: 11px; font-weight: 500; letter-spacing: 2px; text-transform: uppercase; cursor: pointer; transition: all 0.2s; }
+        .btn-new:hover { border-color: var(--charcoal); }
+
+        .error-state { background: #fff5f3; border: 1px solid #f0c4bb; border-radius: 4px; padding: 24px; color: var(--rose); font-size: 13px; line-height: 1.6; }
+
+        /* Saved Gallery */
+        .gallery-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 80px 40px; text-align: center; border: 1px dashed rgba(201,169,110,0.3); border-radius: 4px; }
+        .gallery-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+        .gallery-title { font-family: 'Cormorant Garamond', serif; font-size: 22px; font-weight: 300; }
+        .btn-clear { padding: 8px 16px; background: transparent; color: var(--rose); border: 1px solid var(--rose); border-radius: 3px; font-family: 'DM Sans', sans-serif; font-size: 10px; letter-spacing: 2px; text-transform: uppercase; cursor: pointer; transition: all 0.2s; }
+        .btn-clear:hover { background: var(--rose); color: white; }
+        .gallery-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; }
+        .gallery-item { background: white; border: 1px solid var(--border); border-radius: 4px; overflow: hidden; animation: fadeUp 0.4s ease; position: relative; }
+        .gallery-item img { width: 100%; height: 260px; object-fit: cover; display: block; transition: transform 0.4s ease; }
+        .gallery-item:hover img { transform: scale(1.04); }
+        .gallery-item-info { padding: 12px; }
+        .gallery-item-title { font-size: 13px; font-weight: 500; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .gallery-item-note { font-size: 11px; color: var(--muted); }
+        .gallery-item-delete { position: absolute; top: 8px; right: 8px; width: 26px; height: 26px; background: rgba(26,26,24,0.7); color: white; border: none; border-radius: 50%; font-size: 12px; cursor: pointer; display: flex; align-items: center; justify-content: center; opacity: 0; transition: opacity 0.2s; }
+        .gallery-item:hover .gallery-item-delete { opacity: 1; }
+
+        footer { text-align: center; padding: 32px 0 0; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); opacity: 0.5; }
+
+        @media (max-width: 700px) {
+            .layout { grid-template-columns: 1fr; }
+            .logo { font-size: 36px; letter-spacing: 8px; }
+            .gallery-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+    </style>
+</head>
+<body>
+<div class="page">
+    <header>
+        <div class="logo-line">
+            <div class="logo-ornament"></div>
+            <div class="logo">STYL<span>A</span>R</div>
+            <div class="logo-ornament right"></div>
+        </div>
+        <p class="tagline">AI-Powered Personal Stylist</p>
+    </header>
+
+    <div class="tabs">
+        <button class="tab active" onclick="switchTab('stylist')">✦ Stylist</button>
+        <button class="tab" onclick="switchTab('saved')" id="savedTab">Saved Looks <span class="saved-count" id="savedCount">0</span></button>
+    </div>
+
+    <!-- Stylist Tab -->
+    <div class="tab-content active" id="tab-stylist">
+        <div class="layout">
+            <div class="panel">
+                <div class="panel-header">
+                    <span class="panel-title">Preferences</span>
+                    <div class="panel-dot"></div>
+                </div>
+                <div class="panel-body">
+                    <div class="field">
+                        <label class="field-label">Gender</label>
+                        <select id="gender">
+                            <option value="female">Female</option>
+                            <option value="male">Male</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label class="field-label">Occasion</label>
+                        <select id="event">
+                            <option value="wedding">Wedding</option>
+                            <option value="party">Party</option>
+                            <option value="formal dinner">Formal Dinner</option>
+                            <option value="casual outing">Casual Outing</option>
+                            <option value="office">Office / Work</option>
+                            <option value="date night">Date Night</option>
+                            <option value="outdoor picnic">Outdoor Picnic</option>
+                            <option value="beach">Beach</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label class="field-label">Time of Day</label>
+                        <select id="time">
+                            <option value="morning">Morning</option>
+                            <option value="afternoon">Afternoon</option>
+                            <option value="evening">Evening</option>
+                            <option value="night">Night</option>
+                        </select>
+                    </div>
+                    <div class="divider"></div>
+                    <div class="field">
+                        <label class="field-label">Style Aesthetic</label>
+                        <select id="style">
+                            <option value="minimal">Minimal</option>
+                            <option value="trendy">Trendy</option>
+                            <option value="traditional">Traditional</option>
+                            <option value="bohemian">Bohemian</option>
+                            <option value="classic elegant">Classic Elegant</option>
+                            <option value="streetwear">Streetwear</option>
+                            <option value="vintage">Vintage</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label class="field-label">Culture / Dress Code</label>
+                        <select id="culture">
+                            <option value="western">Western</option>
+                            <option value="modest covering">Modest / Covering</option>
+                            <option value="South Asian traditional">South Asian Traditional</option>
+                            <option value="Middle Eastern">Middle Eastern</option>
+                            <option value="East Asian">East Asian</option>
+                            <option value="African traditional">African Traditional</option>
+                            <option value="bold and expressive">Bold / Expressive</option>
+                        </select>
+                    </div>
+                    <button class="generate-btn" id="btn" onclick="generateOutfit()">✦ &nbsp; Generate Outfit</button>
+                </div>
+            </div>
+
+            <div class="result-area" id="resultArea">
+                <div class="empty-state">
+                    <div class="empty-icon">✦</div>
+                    <p class="empty-title">Your outfit awaits</p>
+                    <p class="empty-sub">Select your preferences and generate<br>a personalised look</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Saved Tab -->
+    <div class="tab-content" id="tab-saved">
+        <div id="galleryArea"></div>
+    </div>
+
+    <footer>Stylar &nbsp;·&nbsp; AI Fashion Studio</footer>
+</div>
+
+<script>
+    let currentImage = null;
+    let currentTitle = null;
+    let currentNote = null;
+
+    function switchTab(tab) {
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+        document.getElementById('tab-' + tab).classList.add('active');
+        event.target.classList.add('active');
+        if (tab === 'saved') renderGallery();
+    }
+
+    function updateSavedCount() {
+        const saves = JSON.parse(localStorage.getItem('stylar_saves') || '[]');
+        document.getElementById('savedCount').textContent = saves.length;
+    }
+
+    function saveLook() {
+        if (!currentImage) return;
+        const saves = JSON.parse(localStorage.getItem('stylar_saves') || '[]');
+        saves.unshift({
+            id: Date.now(),
+            image: currentImage,
+            title: currentTitle,
+            note: currentNote,
+            date: new Date().toLocaleDateString()
+        });
+        localStorage.setItem('stylar_saves', JSON.stringify(saves));
+        updateSavedCount();
+
+        const btn = document.getElementById('saveBtn');
+        if (btn) {
+            btn.textContent = '✓  Saved!';
+            btn.classList.add('saved');
+            setTimeout(() => {
+                btn.textContent = '♡  Save Look';
+                btn.classList.remove('saved');
+            }, 2000);
+        }
+    }
+
+    function deleteSave(id) {
+        let saves = JSON.parse(localStorage.getItem('stylar_saves') || '[]');
+        saves = saves.filter(s => s.id !== id);
+        localStorage.setItem('stylar_saves', JSON.stringify(saves));
+        updateSavedCount();
+        renderGallery();
+    }
+
+    function clearAll() {
+        if (confirm('Clear all saved looks?')) {
+            localStorage.removeItem('stylar_saves');
+            updateSavedCount();
+            renderGallery();
+        }
+    }
+
+    function renderGallery() {
+        const saves = JSON.parse(localStorage.getItem('stylar_saves') || '[]');
+        const area = document.getElementById('galleryArea');
+
+        if (saves.length === 0) {
+            area.innerHTML = `
+                <div class="gallery-empty">
+                    <div class="empty-icon">♡</div>
+                    <p class="empty-title">No saved looks yet</p>
+                    <p class="empty-sub">Generate an outfit and click "Save Look"<br>to build your collection</p>
+                </div>`;
+            return;
+        }
+
+        area.innerHTML = `
+            <div class="gallery-header">
+                <p class="gallery-title">${saves.length} Saved Look${saves.length > 1 ? 's' : ''}</p>
+                <button class="btn-clear" onclick="clearAll()">Clear All</button>
+            </div>
+            <div class="gallery-grid">
+                ${saves.map(s => `
+                    <div class="gallery-item">
+                        <img src="${s.image}" alt="${s.title}" />
+                        <button class="gallery-item-delete" onclick="deleteSave(${s.id})">✕</button>
+                        <div class="gallery-item-info">
+                            <p class="gallery-item-title">${s.title}</p>
+                            <p class="gallery-item-note">${s.date}</p>
+                        </div>
+                    </div>`).join('')}
+            </div>`;
+    }
+
+    async function generateOutfit(suggestion = "") {
+        const gender = document.getElementById('gender').value;
+        const event = document.getElementById('event').value;
+        const time = document.getElementById('time').value;
+        const style = document.getElementById('style').value;
+        const culture = document.getElementById('culture').value;
+        const btn = document.getElementById('btn');
+
+        currentImage = null;
+        btn.disabled = true;
+        btn.textContent = '✦   Styling…';
+
+        document.getElementById('resultArea').innerHTML = `
+            <div class="loading-state">
+                <div class="loading-runway">
+                    <div class="loading-bar"></div><div class="loading-bar"></div>
+                    <div class="loading-bar"></div><div class="loading-bar"></div>
+                    <div class="loading-bar"></div>
+                </div>
+                <p class="loading-text">Curating your look…</p>
+                <p class="loading-sub">This may take 20–40 seconds</p>
+            </div>`;
+
+        try {
+            const response = await fetch('/generate', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ gender, event, time, style, culture, suggestion })
+            });
+
+            const data = await response.json();
+
+            if (data.error) {
+                document.getElementById('resultArea').innerHTML = `
+                    <div class="error-state"><strong>Generation failed</strong><br>${data.error}</div>`;
+            } else {
+                currentImage = data.image;
+                currentTitle = data.suggestion;
+                currentNote = data.note;
+
+                document.getElementById('resultArea').innerHTML = `
+                    <div class="result-card">
+                        <div class="result-image-wrap">
+                            <img src="${data.image}" alt="Generated outfit" />
+                            <div class="result-badge">AI Generated</div>
+                        </div>
+                        <div class="result-info">
+                            <p class="result-title">${data.suggestion}</p>
+                            <p class="result-note">${data.note}</p>
+                        </div>
+                        <div class="feedback-section">
+                            <span class="feedback-label">Refine this look</span>
+                            <textarea id="userSuggestion" placeholder="e.g. add a hijab, make it more colourful, longer dress…"></textarea>
+                            <div class="btn-row">
+                                <button class="btn-regen" onclick="regenerate()">↺ &nbsp; Regenerate</button>
+                                <button class="btn-save" id="saveBtn" onclick="saveLook()">♡ &nbsp; Save Look</button>
+                                <button class="btn-new" onclick="generateOutfit()">✦ &nbsp; New</button>
+                            </div>
+                        </div>
+                    </div>`;
+                updateSavedCount();
+            }
+        } catch (err) {
+            document.getElementById('resultArea').innerHTML = `
+                <div class="error-state"><strong>Cannot connect to server</strong><br>Make sure your server is running on port 5000.</div>`;
+        }
+
+        btn.disabled = false;
+        btn.textContent = '✦   Generate Outfit';
+    }
+
+    function regenerate() {
+        const suggestion = document.getElementById('userSuggestion')?.value || "";
+        generateOutfit(suggestion);
+    }
+
+    updateSavedCount();
+</script>
+</body>
+</html>
